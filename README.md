@@ -1,8 +1,10 @@
 # 🚀 Tàu Vũ Trụ Dậy Thì
 
+**Một dự án được xây dựng bởi lớp 7A1 – Trường THCS và THPT Trần Đại Nghĩa.**
+
 Website giáo dục giới tính và sức khỏe sinh sản cho học sinh lớp 7: khám phá cơ thể như khám phá một thiên hà 3D.
 
-- **Mở web:** https://anhtuanxiaoxiao.github.io/tau-vu-tru-day-thi/
+- **Mở web:** https://anhtuanxiaoxiao.github.io/Vu-Tru-Day-Thi/
 - **Góp ý (Google Form, khoảng 3 phút):** https://forms.gle/H23dYWmW81d5hwqx8
 - **Giới thiệu dự án (Google Doc):** https://docs.google.com/document/d/134839cq4xiLlZHJX_eq14T4dEj7oiLlxxCVO3inhPh0/edit
 
