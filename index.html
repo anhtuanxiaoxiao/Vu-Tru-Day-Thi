@@ -68,12 +68,23 @@ body:not(.gx-on-home) #gx-labels{display:none}
 .gx-isl.has-next{box-shadow:0 0 0 1px #F9F002,0 0 18px rgba(249,240,2,.35)}
 .gx-isl.has-next .k::after{content:' · TIẾP THEO';color:#F9F002}
 .gx-isl:hover,.gx-isl:focus-visible{background:rgba(20,18,40,.95);outline:none;box-shadow:0 0 22px currentColor}
-.gx-hud{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:4px;padding:4px;background:rgba(7,6,15,.8);border:1px solid rgba(0,240,255,.35)}
-.gx-hud button{font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.06em;color:#C9D2F2;background:transparent;border:0;padding:7px 11px;cursor:pointer;min-height:34px}
-.gx-hud button:hover{color:#fff;background:rgba(0,240,255,.12)}
-.gx-hud button.on{color:#05050C;background:#00F0FF}
-@media (max-width:760px){.gx-hud button{padding:6px 6px;font-size:10.5px;letter-spacing:0}.gx-isl{padding:5px 9px}.gx-isl b{font-size:15px}}
-body:not(.no3d) .gx-hint{display:none}
+.gx-hud{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:2px;padding:4px;background:rgba(10,8,26,.55);border:1px solid rgba(255,255,255,.12);border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gx-hud button{position:relative;font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.06em;color:#C9D2F2;background:transparent;border:0;border-radius:999px;padding:8px 14px 11px;cursor:pointer;min-height:36px;transition:background .2s,color .2s}
+.gx-hud button:hover{color:#fff;background:rgba(255,255,255,.07)}
+.gx-hud button.on{color:#05050C;background:#E6F1FF}
+.gx-hud .bar{position:absolute;left:14px;right:14px;bottom:5px;height:2px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.gx-hud .bar i{display:block;height:100%;width:0;background:currentColor;transition:width .4s}
+.gx-hud .bar.cy{color:#00F0FF}.gx-hud .bar.mg{color:#FF2BD6}.gx-hud .bar.yl{color:#F9C83C}
+.gx-hud button.on .bar{background:rgba(5,5,12,.15)}
+.gx-arrow{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 14px;min-height:44px;color:#C9D2F2;background:rgba(10,8,26,.45);border:1px solid rgba(255,255,255,.14);border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.06em;transition:background .2s,color .2s,transform .05s}
+.gx-arrow span{font-size:22px;line-height:1}
+.gx-arrow.cy{color:#00F0FF}.gx-arrow.mg{color:#FF2BD6}.gx-arrow.yl{color:#F9C83C}
+.gx-arrow:hover,.gx-arrow:focus-visible{background:rgba(255,255,255,.12);outline:none}
+.gx-window>span[aria-hidden]{display:none}
+body:not(.no3d) .gx-hint{display:none!important}
+.gx-hud em{font-style:normal;opacity:.7}
+#gx-labels.flying .gx-arrow,#gx-labels.flying .gx-hud{opacity:.4;transition:opacity .2s}
+@media (max-width:760px){.gx-hud button{padding:7px 8px 10px;font-size:10.5px;letter-spacing:0}.gx-hud .bar{left:8px;right:8px}.gx-hud em{display:none}.gx-arrow b{display:none}.gx-arrow{padding:6px 12px}.gx-isl{padding:5px 9px}.gx-isl b{font-size:15px}}
 .gx-zone{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.16em;padding:2px 0;border-bottom:1px solid currentColor;opacity:.9}
 .gx-zone.cy{color:#00F0FF}.gx-zone.mg{color:#FF2BD6}.gx-zone.yl{color:#F9C83C}
 @keyframes gxNext{50%{box-shadow:0 0 0 1px #F9F002,0 0 26px rgba(249,240,2,.9)}}
@@ -1318,6 +1329,17 @@ window.__gxGo = function (id) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   var scene = new THREE.Scene(); scene.background = new THREE.Color('#04030b');
   var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+  var bgCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400); bgCam.position.set(0, 0, 46); bgCam.lookAt(0, 0, 0);
+  var rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true });
+  var compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), compScene = new THREE.Scene();
+  var compMat = new THREE.ShaderMaterial({
+    uniforms: { tex: { value: rt.texture }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, fe: { value: new THREE.Vector4(.04, .08, .03, .12) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tex; uniform vec4 rect; uniform vec4 fe; varying vec2 vUv; void main(){ vec4 c = texture2D(tex, vUv); float mx = smoothstep(rect.x, rect.x + fe.x, vUv.x) * (1.0 - smoothstep(rect.z - fe.x, rect.z, vUv.x)); float my = smoothstep(rect.y, rect.y + fe.y, vUv.y) * (1.0 - smoothstep(rect.w - fe.w, rect.w, vUv.y)); float m = mx * my; gl_FragColor = vec4(c.rgb * m, min(c.a, 1.0) * m); }',
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
+  });
+  compScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat));
+  var BG = scene.background;
   var IMG = window.__IMG || {}, loader = new THREE.TextureLoader();
   var labels = document.createElement('div'); labels.id = 'gx-labels'; body.appendChild(labels);
   var fg = new THREE.Group(); scene.add(fg);   // tiền cảnh: chỉ vẽ trong khung sân khấu
@@ -1428,11 +1450,11 @@ window.__gxGo = function (id) {
     I.plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: plateTex(I.rgb), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     I.plate.userData = { plate: k }; fg.add(I.plate); pickables.push(I.plate);
     var rock = new THREE.Group(), rh = 1;
-    var cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 9, 3), new THREE.MeshBasicMaterial({ color: 0x0d0a1c, transparent: true, opacity: .92, depthWrite: false }));
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 9, 3), new THREE.MeshBasicMaterial({ color: 0x0d0a1c, transparent: true, opacity: .92, depthWrite: false })); I.cone = cone;
     var pos = cone.geometry.attributes.position; for (var vi = 0; vi < pos.count; vi++) { if (pos.getY(vi) < .45 && pos.getY(vi) > -.45) { pos.setX(vi, pos.getX(vi) * (.8 + Math.random() * .35)); pos.setZ(vi, pos.getZ(vi) * (.8 + Math.random() * .35)); } }
     cone.rotation.x = Math.PI; rock.add(cone);
     var edges = new THREE.LineSegments(new THREE.EdgesGeometry(cone.geometry, 1), new THREE.LineBasicMaterial({ color: new THREE.Color(I.col), transparent: true, opacity: .38, blending: THREE.AdditiveBlending }));
-    edges.rotation.x = Math.PI; rock.add(edges);
+    edges.rotation.x = Math.PI; rock.add(edges); I.edges = edges;
     I.bits = [0, 1, 2].map(function (j) { var b = new THREE.Mesh(new THREE.TetrahedronGeometry(.5 + j * .15, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(I.col), wireframe: true, transparent: true, opacity: .7 })); b.userData.a = j * 2.1; fg.add(b); return b; });
     fg.add(rock); I.rock = rock;
     var el = document.createElement('button'); el.type = 'button'; el.className = 'gx-isl ' + I.cls;
@@ -1442,10 +1464,19 @@ window.__gxGo = function (id) {
   });
   var hud = document.createElement('div'); hud.className = 'gx-hud'; hud.setAttribute('role', 'toolbar'); hud.setAttribute('aria-label', 'Chọn đảo');
   [['Toàn cảnh', -1]].concat(ISL.map(function (I, k) { return [(k + 1) + ' · ' + I.title, k]; })).forEach(function (b) {
-    var e = document.createElement('button'); e.type = 'button'; e.textContent = b[0]; e.dataset.v = b[1]; e.addEventListener('click', function () { zoomTo(b[1]); }); hud.appendChild(e);
+    var e = document.createElement('button'); e.type = 'button'; e.dataset.v = b[1]; e.innerHTML = '<span>' + (b[1] >= 0 ? '<em>' + (b[1] + 1) + ' · </em>' + ISL[b[1]].title : b[0]) + '</span>' + (b[1] >= 0 ? '<i class="bar ' + ISL[b[1]].cls + '"><i></i></i>' : ''); e.addEventListener('click', function () { zoomTo(b[1]); }); hud.appendChild(e);
   });
   labels.appendChild(hud);
-  addEventListener('keydown', function (e) { if (e.key === 'Escape' && isHome() && view !== -1) zoomTo(-1); });
+  addEventListener('keydown', function (e) {
+    if (!isHome() || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+    if (e.key === 'Escape' && view !== -1) zoomTo(-1);
+    else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  });
+  var arrows = ['prev', 'next'].map(function (cls, i) {
+    var a = document.createElement('button'); a.type = 'button'; a.className = 'gx-arrow ' + cls;
+    a.addEventListener('click', function () { step(i ? 1 : -1); }); labels.appendChild(a); return a;
+  });
   var portal = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex('#00F0FF'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fg.add(portal);
   var pulse = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fg.add(pulse);
 
@@ -1487,13 +1518,14 @@ window.__gxGo = function (id) {
     pan.set(0, 0); zoom = 1;
   }
   function curBox() { if (view < 0) return LAYOUT[mode].box; var I = ISL[view], c = I[mode]; return [c[0], c[1] + I.zy, I.w + 2, I.zh]; }
-  function zoomTo(k) { view = k; pan.set(0, 0); zoom = 1; layout(true); flyHome(); hover = null; }
+  function zoomTo(k) { if (k === view) return; view = k; pan.set(0, 0); zoom = 1; layout(true); flyHome(); hover = null; }
+  function step(d) { var k = view < 0 ? (d > 0 ? 0 : 2) : view + d; if (k < 0 || k > 2) { zoomTo(-1); return; } zoomTo(k); }
 
   // ---------- camera & khung sân khấu ----------
   var home = new THREE.Vector3(), look = new THREE.Vector3(), camLook = new THREE.Vector3();
   var pan = new THREE.Vector2(0, 0), zoom = 1, anim = null, wasHome = true, stage = { x: 0, y: 0, w: innerWidth, h: innerHeight };
   function isHome() { return __inst && __inst.state.tab === 'home' && !__inst.state.panic; }
-  function fit() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; layout(true); }
+  function fit() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = bgCam.aspect = innerWidth / innerHeight; bgCam.updateProjectionMatrix(); var pr = renderer.getPixelRatio(); rt.setSize(Math.round(innerWidth * pr), Math.round(innerHeight * pr)); layout(true); }
   addEventListener('resize', fit);
   addEventListener('scroll', function () { if (isHome()) layout(false); }, { passive: true });
   function layout(full) {
@@ -1509,28 +1541,37 @@ window.__gxGo = function (id) {
     }
     camera.setViewOffset(w, h, -(stage.x + stage.w / 2 - w / 2), -(stage.y + (stage.h - HUDH) / 2 - h / 2), w, h);
     camera.updateProjectionMatrix();
-    labels.style.clipPath = 'inset(' + Math.max(0, stage.y) + 'px ' + Math.max(0, w - stage.x - stage.w) + 'px ' + Math.max(0, h - stage.y - stage.h) + 'px ' + Math.max(0, stage.x) + 'px)';
+    labels.style.clipPath = 'inset(' + Math.max(0, stage.y - 6) + 'px 0px ' + Math.max(0, h - stage.y - stage.h - 6) + 'px 0px)';
+    var top = 1 - (stage.y - 10) / h, bot = 1 - (stage.y + stage.h + 10) / h;
+    compMat.uniforms.rect.value.set(0, Math.max(0, bot), 1, Math.min(1, top));
+    compMat.uniforms.fe.value.set(view >= 0 ? Math.min(.18, 190 / w) : 70 / w, 60 / h, 0, 70 / h);
   }
-  function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function ease(t) { return t < .5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2; }
   function flyTo(n) {
     if (n.here) { if (!nextNode) return; n = nextNode; }
     var target = n.moon ? new THREE.Vector3().setFromMatrixPosition(n.mesh.matrixWorld) : n.sprite.position.clone();
     anim = { from: camera.position.clone(), fromLook: camLook.clone(), to: target.clone().add(new THREE.Vector3(0, 0, 8)), toLook: target, t0: performance.now(), dur: 850, done: function () { window.__gxGo(n.id === 'ship' ? 'b1' : n.id); } };
   }
-  function flyHome() { anim = { from: camera.position.clone(), fromLook: camLook.clone(), to: new THREE.Vector3(home.x + pan.x, home.y + pan.y, home.z * zoom), toLook: new THREE.Vector3(look.x + pan.x, look.y + pan.y, 0), t0: performance.now(), dur: 850 }; }
+  function flyHome() { anim = { from: camera.position.clone(), fromLook: camLook.clone(), to: new THREE.Vector3(home.x + pan.x, home.y + pan.y, home.z * zoom), toLook: new THREE.Vector3(look.x + pan.x, look.y + pan.y, 0), t0: performance.now(), dur: 1100 }; }
 
   // ---------- tương tác ----------
   var ray = new THREE.Raycaster(); if (ray.layers) ray.layers.set(1);
   var mouse = new THREE.Vector2(), hover = null, drag = null, moved = 0;
   function inStage(e) { return e.clientX >= stage.x && e.clientX <= stage.x + stage.w && e.clientY >= stage.y && e.clientY <= stage.y + stage.h; }
   canvas.addEventListener('pointerdown', function (e) { if (inStage(e)) { drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; moved = 0; } });
-  addEventListener('pointerup', function (e) { if (drag && moved < 6 && isHome() && e.target === canvas) { var n = pick(e); if (n) activate(n); } drag = null; });
+  addEventListener('pointerup', function (e) {
+    if (drag && isHome() && e.target === canvas) {
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (moved < 6) { var n = pick(e); if (n) activate(n); else if (view >= 0) zoomTo(-1); }
+      else if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && (mode === 'H' || view >= 0)) step(dx < 0 ? 1 : -1);
+    }
+    drag = null; pan.set(0, 0);
+  });
   function activate(n) { if (n.plate != null) { if (view !== n.plate) zoomTo(n.plate); return; } var k = n.moon ? 1 : n.here ? -2 : n.isl; if (k !== -2 && view !== k) { zoomTo(k); return; } flyTo(n); }
   addEventListener('pointermove', function (e) {
-    if (drag && isHome()) { var L = view < 0 ? LAYOUT[mode].pan : [6, 4], dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = home.z * zoom * 2 * Math.tan(THREE.MathUtils.degToRad(25)) / innerHeight; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); pan.x = Math.max(-L[0], Math.min(L[0], drag.px - dx * k)); pan.y = Math.max(-L[1], Math.min(L[1], drag.py + dy * k)); }
+    if (drag && isHome()) { var L = view < 0 ? [0, 0] : [3, 2], dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = home.z * zoom * 2 * Math.tan(THREE.MathUtils.degToRad(25)) / innerHeight; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); pan.x = Math.max(-L[0], Math.min(L[0], drag.px - dx * k)); pan.y = Math.max(-L[1], Math.min(L[1], drag.py + dy * k)); }
     if (e.target === canvas) { var n = inStage(e) ? pick(e) : null; hover = n; canvas.style.cursor = n ? 'pointer' : inStage(e) ? 'grab' : 'default'; }
   });
-  canvas.addEventListener('wheel', function (e) { if (!isHome() || !inStage(e)) return; e.preventDefault(); zoom = Math.max(.4, Math.min(1.3, zoom * (e.deltaY > 0 ? 1.08 : .93))); }, { passive: false });
   function pick(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); var h = ray.intersectObjects(pickables, false)[0]; return h ? h.object.userData : null; }
 
   // ---------- trạng thái đã thăm / trạm kế tiếp ----------
@@ -1573,20 +1614,22 @@ window.__gxGo = function (id) {
       camera.position.lerpVectors(anim.from, anim.to, e2); camLook.lerpVectors(anim.fromLook, anim.toLook, e2);
       if (q >= 1) { var d = anim.done; anim = null; if (d) d(); }
     } else if (onHome) {
-      var tx = home.x + pan.x + Math.sin(t * .15) * .5, ty = home.y + pan.y + Math.cos(t * .12) * .3, tz = home.z * zoom;
+      var tx = home.x + pan.x + Math.sin(t * .15) * .2, ty = home.y + pan.y + Math.cos(t * .12) * .12, tz = home.z * zoom;
       camera.position.x += (tx - camera.position.x) * .07; camera.position.y += (ty - camera.position.y) * .07; camera.position.z += (tz - camera.position.z) * .07;
       camLook.x += (look.x + pan.x - camLook.x) * .07; camLook.y += (look.y + pan.y - camLook.y) * .07; camLook.z += (0 - camLook.z) * .07;
     }
     camera.lookAt(camLook);
     // vẽ: nền toàn màn hình, tiền cảnh chỉ trong khung sân khấu
-    renderer.setScissorTest(false); renderer.autoClear = true;
+    bgCam.position.x += ((camera.position.x - home.x) * .02 + Math.sin(t * .05) * .6 - bgCam.position.x) * .05;
+    bgCam.position.y += ((camera.position.y - home.y) * .02 + Math.cos(t * .04) * .4 - bgCam.position.y) * .05;
+    bgCam.lookAt(bgCam.position.x * .5, bgCam.position.y * .5, 0);
+    bgCam.layers.set(0); renderer.autoClear = true; renderer.setRenderTarget(null); renderer.render(scene, bgCam);
     if (onHome) {
-      camera.layers.set(0); renderer.render(scene, camera);
-      renderer.autoClear = false; renderer.setScissorTest(true);
-      renderer.setScissor(stage.x, innerHeight - stage.y - stage.h, stage.w, stage.h);
+      scene.background = null; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
       camera.layers.set(1); renderer.render(scene, camera);
-      renderer.setScissorTest(false); renderer.autoClear = true;
-    } else { camera.layers.set(0); renderer.render(scene, camera); }
+      scene.background = BG; renderer.setRenderTarget(null);
+      renderer.autoClear = false; renderer.render(compScene, compCam); renderer.autoClear = true;
+    }
     if (onHome && !anim) {
       NODES.forEach(function (n) { if (!n.el) return; var show = n.here ? view < 0 : view === n.isl; n.el.style.display = show ? '' : 'none'; if (!show) return; v3.copy(n.sprite.position); v3.y -= n.base * .55 + (n.dy || 0); v3.project(camera); place(n.el, (v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight); n.el.classList.toggle('hot', hover === n); });
       moons.forEach(function (m) { var show = view === 1; m.el.style.display = show ? '' : 'none'; if (!show) return; var R = RING_R + 1.05; v3.set(ring.position.x + Math.cos(m.a) * R, ring.position.y + Math.sin(m.a) * R - .35, 0); v3.project(camera); place(m.el, (v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight); m.el.classList.toggle('hot', hover === m); });
@@ -1598,8 +1641,17 @@ window.__gxGo = function (id) {
         I.el.style.display = view < 0 ? '' : 'none';
         place(I.el, p[0], p[1] - (I.el.offsetHeight || 60));
         I.plate.material.opacity = view < 0 || view === k ? 1 : .35;
+        var ro = view < 0 ? 1 : view === k ? .35 : .5; I.cone.material.opacity += (.92 * ro - I.cone.material.opacity) * .1; I.edges.material.opacity += (.38 * ro - I.edges.material.opacity) * .1;
       });
-      hud.style.transform = 'translate(' + (stage.x + 14) + 'px,' + (stage.y + stage.h - (hud.offsetHeight || 44) - 12) + 'px)';
+      hud.style.transform = 'translate(' + (stage.x + stage.w / 2 - (hud.offsetWidth || 400) / 2) + 'px,' + (stage.y + stage.h - (hud.offsetHeight || 44) - 8) + 'px)';
+      ISL.forEach(function (I, k) { var d = I.ids.filter(function (id) { return vis3[id]; }).length, f = hud.children[k + 1].querySelector('.bar i'); if (f) f.style.width = Math.round(d / I.ids.length * 100) + '%'; });
+      arrows.forEach(function (a, i) {
+        var k = view < 0 ? -9 : view + (i ? 1 : -1), show = view >= 0;
+        a.style.display = show ? '' : 'none'; if (!show) return;
+        a.innerHTML = i ? (k <= 2 ? '<b>' + ISL[k].title + '</b><span>›</span>' : '<b>Toàn cảnh</b><span>›</span>') : (k >= 0 ? '<span>‹</span><b>' + ISL[k].title + '</b>' : '<span>‹</span><b>Toàn cảnh</b>');
+        a.className = 'gx-arrow ' + (i ? 'next' : 'prev') + ' ' + (k >= 0 && k <= 2 ? ISL[k].cls : '');
+        a.style.transform = 'translate(' + (i ? stage.x + stage.w - (a.offsetWidth || 120) - 10 : stage.x + 10) + 'px,' + (stage.y + (stage.h - HUDH) / 2 - (a.offsetHeight || 40) / 2) + 'px)';
+      });
       [].forEach.call(hud.children, function (b) { b.classList.toggle('on', +b.dataset.v === view); });
     }
     var hn = onHome && !anim && hover && !hover.moon && hover.plate == null && DESC[hover.id] && (hover.here || view === hover.isl) ? hover : null;
