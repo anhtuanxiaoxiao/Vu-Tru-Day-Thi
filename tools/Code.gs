@@ -4,7 +4,7 @@
  * Không thu email, họ tên hay số điện thoại. Mật khẩu chỉ lưu dạng băm có muối.
  */
 var CFG = { TZ: 'Asia/Ho_Chi_Minh', ITER: 300, MAX_REG_PER_DAY: 300, MAX_VISIT_PER_DAY: 5000, MAX_STATE: 20000, MAX_FAILS: 5, LOCK_MIN: 10 };
-var SH = { SUM: 'Tổng quan', DAY: 'Theo ngày', USER: 'Tài khoản', LOG: 'Nhật ký', HELP: 'Hướng dẫn' };
+var SH = { SUM: 'Tổng quan', DAY: 'Theo ngày', USER: 'Tài khoản', LOG: 'Nhật ký', HELP: 'Hướng dẫn', REACT: 'Phản hồi' };
 // Cột của sheet Tài khoản
 var U = { NAME: 1, CREATED: 2, ACTIVE: 3, LOGINS: 4, STATIONS: 5, QUIZ: 6, VIDEOS: 7, XP: 8, TEMP: 9, SALT: 10, HASH: 11, TOKENS: 12, FAILS: 13, LOCK: 14, STATE: 15 };
 
@@ -32,6 +32,8 @@ function api(req) {
       case 'load': return load_(req);
       case 'save': return save_(req);
       case 'logout': return logout_(req);
+      case 'react': return react_(req);
+      case 'reacts': return reacts_();
     }
     return { ok: false, err: 'bad_action' };
   } catch (err) {
@@ -256,4 +258,31 @@ function logout_(req) {
   var h = sha_(String(req.t)), list = String(u.v[U.TOKENS - 1] || '').split(',').filter(function (x) { return x && x !== h; });
   u.sh.getRange(u.row, U.TOKENS).setValue(list.join(','));
   return { ok: true };
+}
+
+/* ---------------- phản hồi ẩn danh theo trạm (chỉ lưu số đếm) ---------------- */
+function reactSheet_(ss) {
+  var sh = ss.getSheetByName(SH.REACT); if (sh) return sh;
+  sh = ss.insertSheet(SH.REACT); sh.getRange('A:A').setNumberFormat('@');
+  sh.getRange(1, 1, 1, 4).setValues([['Trạm', '😮 Mới biết', '🙋 Mình cũng vậy', '🤔 Còn thắc mắc']]).setFontWeight('bold').setBackground('#10102A').setFontColor('#00F0FF');
+  sh.setFrozenRows(1); return sh;
+}
+function react_(req) {
+  var s = String(req.s || ''), r = Number(req.r);
+  if (!/^[a-z0-9]{2,4}$/.test(s) || !(r === 0 || r === 1 || r === 2)) return { ok: false, err: 'bad' };
+  return withLock_(function () {
+    var ss = ss_(), sh = reactSheet_(ss), lr = sh.getLastRow(), row = 0;
+    if (lr >= 2) { var c = sh.getRange(2, 1, lr - 1, 1).createTextFinder(s).matchEntireCell(true).findNext(); if (c) row = c.getRow(); }
+    if (!row) { row = lr + 1; sh.getRange(row, 1, 1, 4).setValues([[s, 0, 0, 0]]); }
+    var cell = sh.getRange(row, 2 + r), n = (Number(cell.getValue()) || 0) + 1; if (n > 1000000) return { ok: false };
+    cell.setValue(n); CacheService.getScriptCache().remove('reacts');
+    return { ok: true, n: n };
+  });
+}
+function reacts_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('reacts'); if (hit) return { ok: true, c: JSON.parse(hit) };
+  var sh = reactSheet_(ss_()), lr = sh.getLastRow(), out = {};
+  if (lr >= 2) sh.getRange(2, 1, lr - 1, 4).getValues().forEach(function (v) { out[v[0]] = [Number(v[1]) || 0, Number(v[2]) || 0, Number(v[3]) || 0]; });
+  cache.put('reacts', JSON.stringify(out), 60);
+  return { ok: true, c: out };
 }
