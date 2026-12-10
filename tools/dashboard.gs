@@ -104,20 +104,22 @@ function buildDashboard() {
   // ---- ĐIỂM TỪNG TIÊU CHÍ (B–L)
   var r0 = 13;
   section(r0, 2, 11, 'ĐIỂM TỪNG TIÊU CHÍ (1–5)', MG);
-  headRow(r0 + 1, 2, ['Tiêu chí', 'Điểm TB', 'Lượt']);
-  sh.getRange(r0 + 1, 6, 1, 7).merge().setValue('Thanh điểm (đầy = 5)').setFontWeight('bold').setFontColor(MUT).setFontSize(9);
+  sh.getRange(r0 + 1, 2, 1, 3).merge().setValue('Tiêu chí');
+  sh.getRange(r0 + 1, 6).setValue('Điểm TB'); sh.getRange(r0 + 1, 7).setValue('Lượt');
+  sh.getRange(r0 + 1, 8, 1, 5).merge().setValue('Thanh điểm (đầy = 5)');
+  sh.getRange(r0 + 1, 2, 1, 11).setFontWeight('bold').setFontColor(MUT).setFontSize(9);
   var crit = content.map(function (c) { return ['Nội dung · ' + short(c[0]), c[1]]; }).concat(visual.map(function (c) { return ['Hình ảnh · ' + short(c[0]), c[1]]; }));
   crit.forEach(function (k, i) {
     var r = r0 + 2 + i;
-    sh.getRange(r, 2).setValue(k[0]);
-    sh.getRange(r, 3).setFormula('=IFERROR(ROUND(AVERAGE(' + C(k[1]) + '),2),"–")').setNumberFormat('0.00').setFontWeight('bold');
-    sh.getRange(r, 4).setFormula('=COUNT(' + C(k[1]) + ')').setFontColor(MUT);
-    sh.getRange(r, 6, 1, 7).merge().setFormula('=IF(N(C' + r + ')=0,"",SPARKLINE(N(C' + r + '),{"charttype","bar";"max",5;"color1",IF(C' + r + '>=4,"' + GR + '",IF(C' + r + '>=3,"' + YL + '","' + RD + '"))}))');
+    sh.getRange(r, 2, 1, 3).merge().setValue(k[0]);
+    sh.getRange(r, 6).setFormula('=IFERROR(ROUND(AVERAGE(' + C(k[1]) + '),2),"–")').setNumberFormat('0.00').setFontWeight('bold').setHorizontalAlignment('right');
+    sh.getRange(r, 7).setFormula('=COUNT(' + C(k[1]) + ')').setFontColor(MUT).setHorizontalAlignment('right');
+    sh.getRange(r, 8, 1, 5).merge().setFormula('=IF(N(F' + r + ')=0,"",SPARKLINE(N(F' + r + '),{"charttype","bar";"max",5;"color1",IF(F' + r + '>=4,"' + GR + '",IF(F' + r + '>=3,"' + YL + '","' + RD + '"))}))');
     sh.setRowHeight(r, 24);
     if (i % 2 === 0) sh.getRange(r, 2, 1, 11).setBackground(BG);
   });
   var critEnd = r0 + 1 + crit.length;
-  var scoreRg = sh.getRange(r0 + 2, 3, crit.length, 1);
+  var scoreRg = sh.getRange(r0 + 2, 6, crit.length, 1);
   sh.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(4).setFontColor(GR).setRanges([scoreRg]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(3, 3.999).setFontColor(YL).setRanges([scoreRg]).build(),
@@ -179,7 +181,7 @@ function buildDashboard() {
   headRow(r2 + 1, 10, ['Ngày', 'Phiếu', '']);
   for (var d = 0; d < 14; d++) {
     var rd = r2 + 2 + d;
-    sh.getRange(rd, 10).setFormula('=TODAY()-' + (13 - d)).setNumberFormat('ddd dd/mm');
+    sh.getRange(rd, 10).setFormula('=TODAY()-' + (13 - d)).setNumberFormat('dd/mm/yyyy').setHorizontalAlignment('left');
     sh.getRange(rd, 11).setFormula('=COUNTIFS(' + C(cT) + ',">="&J' + rd + ',' + C(cT) + ',"<"&(J' + rd + '+1))').setFontWeight('bold');
     sh.getRange(rd, 12).setFormula(bar('K' + rd, 'MAX(1,K$' + (r2 + 2) + ':K$' + (r2 + 15) + ')', CY));
   }
@@ -197,13 +199,13 @@ function buildDashboard() {
         .setWrap(true).setVerticalAlignment('top').setFontColor(MUT).setFontSize(9);
       sh.getRange(rr, 3, 1, 10).merge().setFormula(i === 1 ? '=IFERROR(IF(INDEX(' + X + ',1)="","' + emptyMsg + '",INDEX(' + X + ',1)),"' + emptyMsg + '")' : '=IFERROR(INDEX(' + X + ',' + i + '),"")')
         .setWrap(true).setVerticalAlignment('top');
-      sh.setRowHeight(rr, 54);
+      sh.setRowHeight(rr, 46);
       sh.getRange(rr, 2, 1, 11).setBorder(null, null, true, null, null, null, LINE, SpreadsheetApp.BorderStyle.SOLID);
     }
     return r + 1 + n;
   }
-  var e5 = cards(e4 + 3, 'CẦN XỬ LÝ · báo sai nội dung, gặp lỗi hoặc chấm 1–2 (mới nhất ở trên)', RD, 1, 10, 'Chưa có việc cần xử lý 👍');
-  cards(e5 + 3, 'GÓP Ý BẰNG CHỮ · nên thêm, hình ảnh, lời nhắn (mới nhất ở trên)', INK, 5, 20, 'Chưa có góp ý bằng chữ');
+  var e5 = cards(e4 + 3, 'CẦN XỬ LÝ · báo sai nội dung, gặp lỗi hoặc chấm 1–2 (mới nhất ở trên)', RD, 1, 8, 'Chưa có việc cần xử lý 👍');
+  cards(e5 + 3, 'GÓP Ý BẰNG CHỮ · nên thêm, hình ảnh, lời nhắn (mới nhất ở trên)', INK, 5, 15, 'Chưa có góp ý bằng chữ');
 
   resp.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm');
   SpreadsheetApp.flush();
