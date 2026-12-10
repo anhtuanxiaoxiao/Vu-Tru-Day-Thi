@@ -137,8 +137,8 @@ function dayRow_(ss, day) {
   if (lr >= 2 && String(sh.getRange(lr, 1).getValue()) === day) return lr;
   var r = lr + 1;
   sh.getRange(r, 1, 1, 6).setValues([[day, 0,
-    "=COUNTUNIQUE(IFERROR(FILTER('Nhật ký'!D:D,'Nhật ký'!B:B=A" + r + ",'Nhật ký'!C:C=\"truy cập\")))", 0, 0,
-    "=COUNTUNIQUE(IFERROR(FILTER('Nhật ký'!D:D,'Nhật ký'!B:B=A" + r + ",'Nhật ký'!C:C<>\"truy cập\")))"]]);
+    "=COUNTUNIQUE(IFERROR(FILTER('Nhật ký'!D:D,TEXT('Nhật ký'!B:B,\"yyyy-mm-dd\")=TEXT(A" + r + ",\"yyyy-mm-dd\"),'Nhật ký'!C:C=\"truy cập\")))", 0, 0,
+    "=COUNTUNIQUE(IFERROR(FILTER('Nhật ký'!D:D,TEXT('Nhật ký'!B:B,\"yyyy-mm-dd\")=TEXT(A" + r + ",\"yyyy-mm-dd\"),'Nhật ký'!C:C<>\"truy cập\")))"]]);
   return r;
 }
 
