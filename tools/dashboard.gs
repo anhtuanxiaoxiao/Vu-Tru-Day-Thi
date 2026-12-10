@@ -35,7 +35,7 @@ function buildDashboard() {
   if (!devs.length) devs = ['Máy tính', 'Điện thoại'];
   function esc(v) { return String(v).replace(/"/g, '""'); }
   function wild(v) { return '"*' + esc(v).replace(/[*?~]/g, '~$&') + '*"'; }
-  function emojiRole(v) { v = v.toLowerCase(); return v.indexOf('học sinh') >= 0 ? '🧒' : v.indexOf('giáo viên') >= 0 ? '📚' : v.indexOf('phụ huynh') >= 0 ? '👪' : v.indexOf('y tế') >= 0 ? '🩺' : '🙂'; }
+  function emojiRole(v) { v = v.toLowerCase(); return v.indexOf('học sinh') >= 0 ? '🧒' : v.indexOf('giáo viên') >= 0 ? '📚' : v.indexOf('phụ huynh') >= 0 ? '🧑' : v.indexOf('y tế') >= 0 ? '🩺' : '🙂'; }
   function emojiDev(v) { v = v.toLowerCase(); return v.indexOf('bảng') >= 0 ? '📲' : v.indexOf('điện thoại') >= 0 ? '📱' : v.indexOf('máy tính') >= 0 ? '💻' : '🖥'; }
 
   // =================== tab phụ (ẩn) _dash: số liệu cho biểu đồ + thẻ góp ý
@@ -158,15 +158,16 @@ function buildDashboard() {
   section(r, 2, 11, '⭐  ĐIỂM TỪNG TIÊU CHÍ (1–5)', MG);
   var th = r + 1;
   sh.getRange(th, 2, 1, 3).merge().setValue('Tiêu chí');
-  sh.getRange(th, 6).setValue('Điểm'); sh.getRange(th, 7, 1, 2).merge().setValue('Đánh giá');
-  sh.getRange(th, 2, 1, 7).setFontWeight('bold').setFontColor(MUT).setFontSize(9);
+  sh.getRange(th, 6).setValue('Điểm'); sh.getRange(th, 7, 1, 2).merge().setValue('Đánh giá'); sh.getRange(th, 10, 1, 3).merge().setValue('Thanh điểm (đầy = 5)');
+  sh.getRange(th, 2, 1, 11).setFontWeight('bold').setFontColor(MUT).setFontSize(9);
   allScores.forEach(function (k, i) {
     var rr = th + 1 + i, grp = i < content.length;
     sh.getRange(rr, 2, 1, 3).merge().setValue((grp ? '📚 ' : '🎨 ') + short(k[0]));
     sh.getRange(rr, 6).setFormula('=_dash!Z' + (i + 2)).setNumberFormat('0.00').setFontWeight('bold').setHorizontalAlignment('center');
     sh.getRange(rr, 7, 1, 2).merge().setFormula('=' + stars('_dash!Z' + (i + 2)) + '&" "&' + mood('_dash!Z' + (i + 2), 5)).setFontColor(GOLD).setFontSize(12);
+    sh.getRange(rr, 10, 1, 3).merge().setFormula('=IF(N(F' + rr + ')=0,"",SPARKLINE(N(F' + rr + '),{"charttype","bar";"max",5;"color1",IF(F' + rr + '>=4,"' + GR + '",IF(F' + rr + '>=3,"' + YL + '","' + RD + '"))}))');
     sh.setRowHeight(rr, 26);
-    sh.getRange(rr, 2, 1, 7).setBackground(i % 2 === 0 ? BG : '#FFFFFF');
+    sh.getRange(rr, 2, 1, 11).setBackground(i % 2 === 0 ? BG : '#FFFFFF');
   });
   var critEnd = th + allScores.length;
   var scoreRg = sh.getRange(th + 1, 6, allScores.length, 1);
@@ -174,11 +175,12 @@ function buildDashboard() {
     SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(4).setFontColor(GR).setRanges([scoreRg]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(0.01, 3.999).setFontColor(YL).setRanges([scoreRg]).build()
   ]);
-  var radarH = (allScores.length + 1) * 26;
-  tryChart([Charts.ChartType.RADAR, Charts.ChartType.BAR], critRg, th, 10, BW, Math.max(300, radarH),
-    { legend: { position: 'none' }, colors: [MG], vAxis: { viewWindow: { min: 0, max: 5 } }, lineWidth: 2, pointSize: 4 },
+  var rr2 = critEnd + 2;
+  sh.getRange(rr2, 2, 1, 11).merge().setValue('🕸  Mạng nhện điểm: càng tròn đều và sát mép ngoài thì mọi tiêu chí càng tốt').setFontColor(MUT).setFontSize(9);
+  tryChart([Charts.ChartType.RADAR, Charts.ChartType.BAR], critRg, rr2 + 1, 2, BW * 3 + 32, 380,
+    { legend: { position: 'none' }, colors: [MG], vAxis: { viewWindow: { min: 0, max: 5 } }, lineWidth: 3, pointSize: 6, fontSize: 11 },
     { legend: { position: 'none' }, colors: [MG], hAxis: { viewWindow: { min: 0, max: 5 } } });
-  r = Math.max(critEnd, th + Math.ceil(Math.max(300, radarH) / 26)) + 2;
+  r = rr2 + 1 + 19;
 
   // ---- 3. HÌNH NGƯỜI
   section(r, 2, 11, '👥  AI ĐANG GÓP Ý · mỗi biểu tượng là 1 người', YL);
