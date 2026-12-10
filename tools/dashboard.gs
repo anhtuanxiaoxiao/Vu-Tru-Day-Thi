@@ -103,7 +103,7 @@ function buildDashboard() {
   }
   function chart(type, rg, r, c, w, h, opt) {
     var b = sh.newChart().setChartType(type).addRange(rg).setPosition(r, c, 0, 4)
-      .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.SHOW_BOTH)
+      .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.SHOW_BOTH).setNumHeaders(1)
       .setOption('width', w).setOption('height', h).setOption('fontName', 'Roboto');
     Object.keys(opt || {}).forEach(function (k) { b = b.setOption(k, opt[k]); });
     sh.insertChart(b.build());
@@ -213,13 +213,13 @@ function buildDashboard() {
   var chartRow = dr + nTop + 1;
   chart(Charts.ChartType.PIE, devRg, chartRow, 2, BW, 230, { is3D: true, colors: [CY, MG, YL, GR], legend: { position: 'bottom' }, pieSliceText: 'value' });
   chart(Charts.ChartType.PIE, npsGrpRg, chartRow, 6, BW, 230, { is3D: true, colors: [GR, YL, RD], legend: { position: 'bottom' }, pieSliceText: 'value' });
-  chart(Charts.ChartType.COLUMN, npsDistRg, dr, 10, BW, 230 + (nTop + 1) * 26, { legend: { position: 'none' }, colors: [PU], vAxis: { minValue: 0, format: '0' }, hAxis: { title: 'Điểm' } });
+  chart(Charts.ChartType.COLUMN, npsDistRg, dr, 10, BW, 230 + (nTop + 1) * 26, { legend: { position: 'none' }, colors: [PU], vAxis: { minValue: 0, maxValue: 4, format: '0' }, hAxis: { title: 'Điểm giới thiệu' } });
   r = chartRow + 12;
 
   // ---- 5. PHẦN ĐƯỢC THÍCH NHẤT
   section(r, 2, 11, '🏆  PHẦN ĐƯỢC THÍCH NHẤT', MG);
   var nF = favs.length, sorted = 'SORT(_dash!J2:K' + (nF + 1) + ',2,FALSE)';
-  var fr = r + 1, nShow = Math.min(nF, 12);
+  var fr = r + 1, nShow = nF;
   for (var i = 1; i <= nShow; i++) {
     var rr = fr + i - 1;
     sh.getRange(rr, 2, 1, 2).merge().setFormula('=IFERROR(IF(INDEX(' + sorted + ',' + i + ',2)=0,"     ",CHOOSE(' + Math.min(i, 4) + ',"🥇 ","🥈 ","🥉 ","#' + i + '  "))&INDEX(' + sorted + ',' + i + ',1),"")')
@@ -227,15 +227,19 @@ function buildDashboard() {
     sh.getRange(rr, 4).setFormula('=IFERROR(INDEX(' + sorted + ',' + i + ',2),"")').setFontWeight('bold').setHorizontalAlignment('center').setFontColor(MG);
     sh.getRange(rr, 6, 1, 3).merge().setFormula('=IFERROR(IF(INDEX(' + sorted + ',' + i + ',2)=0,"",SPARKLINE(INDEX(' + sorted + ',' + i + ',2),{"charttype","bar";"max",MAX(1,_dash!K2:K' + (nF + 1) + ');"color1","' + (i <= 3 ? GOLD : MG) + '"})),"")');
     sh.setRowHeight(rr, i <= 3 ? 28 : 22);
-    sh.getRange(rr, 2, 1, 7).setBackground(i <= 3 ? '#FFF6DD' : (i % 2 ? BG : '#FFFFFF'));
+    sh.getRange(rr, 2, 1, 7).setBackground(i % 2 ? BG : '#FFFFFF');
   }
+  var medalRg = sh.getRange(fr, 2, Math.min(3, nShow), 7);
+  var cf = sh.getConditionalFormatRules();
+  cf.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=N($D' + fr + ')>0').setBackground('#FFF1C9').setRanges([medalRg]).build());
+  sh.setConditionalFormatRules(cf);
   if (nF) chart(Charts.ChartType.PIE, favRg, fr, 10, BW, Math.max(290, nShow * 24 + 20), { is3D: true, legend: { position: 'right', textStyle: { fontSize: 9 } }, pieSliceText: 'none',
     colors: [MG, CY, YL, GR, PU, RD, '#00B3A4', '#F06292', '#7986CB', '#FFB74D', '#4DB6AC', '#BA68C8', '#90A4AE', '#AED581', '#FF8A65', '#4FC3F7', '#DCE775', '#9575CD', '#A1887F'] });
   r = fr + Math.max(nShow, 13) + 2;
 
   // ---- 6. PHIẾU 14 NGÀY QUA
   section(r, 2, 11, '📅  PHIẾU GỬI VỀ 14 NGÀY QUA', CY);
-  chart(Charts.ChartType.COLUMN, dayRg, r + 1, 2, BW * 3 + 32, 220, { legend: { position: 'none' }, colors: [CY], vAxis: { minValue: 0, format: '0' } });
+  chart(Charts.ChartType.COLUMN, dayRg, r + 1, 2, BW * 3 + 32, 220, { legend: { position: 'none' }, colors: [CY], vAxis: { minValue: 0, maxValue: 4, format: '0' } });
   r = r + 1 + 11;
 
   // ---- 7 + 8. thẻ góp ý
