@@ -202,8 +202,8 @@ function buildDashboard() {
   var rr2 = critEnd + 2;
   sh.getRange(rr2, 2, 1, 11).merge().setValue('MẠNG NHỆN ĐIỂM  ·  hình càng tròn đều và sát vòng ngoài thì mọi tiêu chí càng tốt; chỗ lõm vào là chỗ cần cải thiện').setFontColor(MUT).setFontSize(9);
   tryChart([Charts.ChartType.RADAR, Charts.ChartType.BAR], critRg, rr2 + 1, 2, BW * 3 + 32, 380,
-    { colors: [MG], lineWidth: 3, pointSize: 6, vAxis: axis({ viewWindow: { min: 0, max: 5 } }), hAxis: axis({ textStyle: { color: TXT, fontName: FB, fontSize: 11 } }),
-      'hAxis.textStyle.color': TXT, 'vAxis.textStyle.color': MUT, 'hAxis.gridlines.color': LINE, 'vAxis.gridlines.color': LINE, 'textStyle.color': TXT, 'axisTitlesPosition': 'out' },
+    { colors: ['#D4119F'], lineWidth: 3, pointSize: 6, vAxis: axis({ viewWindow: { min: 0, max: 5 } }), hAxis: axis({ textStyle: { color: TXT, fontName: FB, fontSize: 11 } }),
+      backgroundColor: { fill: '#EAF6FF', stroke: CY, strokeWidth: 2 }, chartArea: { backgroundColor: '#EAF6FF' }, 'vAxis.gridlines.color': '#B9C6E6', 'hAxis.gridlines.color': '#B9C6E6' },
     { colors: [MG], hAxis: axis({ viewWindow: { min: 0, max: 5 } }) });
   r = rr2 + 1 + 19;
 
