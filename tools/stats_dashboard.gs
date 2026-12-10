@@ -102,7 +102,7 @@ function buildStatsDashboard() {
       .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.SHOW_BOTH).setNumHeaders(1)
       .setOption('width', w).setOption('height', h).setOption('fontName', FB)
       .setOption('backgroundColor', { fill: PANEL, stroke: LINE, strokeWidth: 1 })
-      .setOption('chartArea', { backgroundColor: PANEL, left: 44, right: 16, top: 24, bottom: 48 })
+      .setOption('chartArea', { backgroundColor: PANEL, left: 44, top: 24, width: '86%', height: '70%' })
       .setOption('legend', legend('none')).setOption('titleTextStyle', { color: TXT, fontName: FH })
       .setOption('pieSliceBorderColor', PANEL).setOption('pieSliceTextStyle', { color: '#07060F', fontName: FH, fontSize: 12 })
       .setOption('hAxis', axis()).setOption('vAxis', axis());
