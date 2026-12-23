@@ -4,7 +4,7 @@
  * Không thu email, họ tên hay số điện thoại. Mật khẩu chỉ lưu dạng băm có muối.
  */
 var CFG = { TZ: 'Asia/Ho_Chi_Minh', ITER: 300, MAX_REG_PER_DAY: 300, MAX_VISIT_PER_DAY: 5000, MAX_STATE: 20000, MAX_FAILS: 5, LOCK_MIN: 10 };
-var SH = { SUM: 'Tổng quan', DAY: 'Theo ngày', USER: 'Tài khoản', LOG: 'Nhật ký', HELP: 'Hướng dẫn', REACT: 'Phản hồi' };
+var SH = { SUM: 'Tổng quan', DAY: 'Theo ngày', USER: 'Tài khoản', LOG: 'Nhật ký', HELP: 'Hướng dẫn', REACT: 'Phản hồi', ASK: 'Câu hỏi', REVIEW: 'Duyệt nội dung', PP: 'Trước - sau' };
 // Cột của sheet Tài khoản
 var U = { NAME: 1, CREATED: 2, ACTIVE: 3, LOGINS: 4, STATIONS: 5, QUIZ: 6, VIDEOS: 7, XP: 8, TEMP: 9, SALT: 10, HASH: 11, TOKENS: 12, FAILS: 13, LOCK: 14, STATE: 15 };
 
@@ -34,6 +34,10 @@ function api(req) {
       case 'logout': return logout_(req);
       case 'react': return react_(req);
       case 'reacts': return reacts_();
+      case 'ask': return ask_(req);
+      case 'meta': return meta_();
+      case 'pp': return pp_(req);
+      case 'delete': return delete_(req);
     }
     return { ok: false, err: 'bad_action' };
   } catch (err) {
@@ -285,4 +289,87 @@ function reacts_() {
   if (lr >= 2) sh.getRange(2, 1, lr - 1, 4).getValues().forEach(function (v) { out[v[0]] = [Number(v[1]) || 0, Number(v[2]) || 0, Number(v[3]) || 0]; });
   cache.put('reacts', JSON.stringify(out), 60);
   return { ok: true, c: out };
+}
+
+/* ---------------- bản 15: hộp câu hỏi, duyệt nội dung, trước - sau, xóa tài khoản ---------------- */
+var STN = {"b1": "Da", "b2": "Tuần hoàn", "b3": "Tiêu hóa", "b4": "Hô hấp", "b5": "Xương", "b6": "Cơ", "b7": "Thần kinh", "b8": "Nội tiết", "t1": "01 Chỉ huy", "t2": "02 Hệ sinh dục 3D", "t2b": "02B Giải phẫu", "t3": "03 Một ngày", "t4": "04 Sinh sản", "t5": "05 Tình cảm", "t6": "06 Đúng/Sai", "t7": "07 Kỹ năng", "t8": "08 Internet", "t9": "09 Sẵn sàng", "t10": "10 Lần đầu", "t11": "11 Giới", "t12": "12 Ảnh & mạng", "t13": "13 Năng lượng", "t14": "14 Cảm xúc", "t15": "15 An toàn", "t16": "16 Mở lời", "t17": "17 Dấu vết số", "end": "Đích"};
+function head15_(sh, cols, widths) {
+  sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#10102A').setFontColor('#00F0FF').setWrap(true);
+  sh.setFrozenRows(1); widths.forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+}
+/** Chữ do học sinh gõ: bỏ ký tự điều khiển, che số điện thoại và email, không để Sheets hiểu thành công thức. */
+function clean_(t, max) {
+  t = String(t == null ? '' : t).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email đã che]').replace(/(\+?84|0)([ .-]?\d){8,10}/g, '[số đã che]');
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+/** Giới hạn số lượt gửi mỗi ngày cho cả trang. Gọi khi đang giữ khóa. */
+function quota_(key, max) {
+  var p = PropertiesService.getScriptProperties(), k = 'Q_' + key, v = String(p.getProperty(k) || '').split('|'), d = today_(), n = v[0] === d ? Number(v[1]) || 0 : 0;
+  if (n >= max) return false; p.setProperty(k, d + '|' + (n + 1)); return true;
+}
+function askSheet_(ss) {
+  var sh = ss.getSheetByName(SH.ASK); if (sh) return sh;
+  sh = ss.insertSheet(SH.ASK); sh.getRange('A:C').setNumberFormat('@'); sh.getRange('D:E').setNumberFormat('@');
+  head15_(sh, ['Ngày', 'Cần chú ý', 'Câu hỏi (ẩn danh)', 'Câu trả lời chung cho cả lớp', 'Người trả lời', 'Đăng lên web'], [100, 130, 420, 460, 180, 110]);
+  sh.getRange('C:D').setWrap(true); sh.getRange('F2:F1000').insertCheckboxes();
+  sh.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule().whenTextContains('KHẨN').setBackground('#FFD6DE').setFontColor('#B00020').setBold(true).setRanges([sh.getRange('B2:B1000')]).build()]);
+  return sh;
+}
+function firstEmpty_(sh, col) { var v = sh.getRange(1, col, sh.getMaxRows(), 1).getValues(), i = v.length; while (i > 0 && v[i - 1][0] === '') i--; return i + 1; }
+/** Chỉ lưu ngày (không lưu giờ, không lưu mã máy hay tên đăng nhập). */
+function ask_(req) {
+  var q = clean_(req.q, 400); if (q.length < 5) return { ok: false, err: 'short' };
+  return withLock_(function () {
+    if (!quota_('ask', 200)) return { ok: false, err: 'full' };
+    var sh = askSheet_(ss_()), r = firstEmpty_(sh, 3); if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
+    sh.getRange(r, 1, 1, 3).setValues([[today_(), req.r ? 'KHẨN: đọc ngay' : '', q]]);
+    if (r > 1000) sh.getRange(r, 6).insertCheckboxes();
+    return { ok: true };
+  });
+}
+function reviewSheet_(ss) {
+  var sh = ss.getSheetByName(SH.REVIEW); if (sh) return sh;
+  sh = ss.insertSheet(SH.REVIEW); sh.getRange('A:E').setNumberFormat('@');
+  head15_(sh, ['Mã', 'Điểm dừng', 'Người duyệt (họ tên thật)', 'Chức danh, nơi công tác', 'Ngày duyệt', 'Đã duyệt', 'Ghi chú cần sửa'], [60, 170, 230, 280, 110, 90, 360]);
+  var ids = Object.keys(STN); sh.getRange(2, 1, ids.length, 2).setValues(ids.map(function (k) { return [k, STN[k]]; })); sh.getRange(2, 6, ids.length, 1).insertCheckboxes(); return sh;
+}
+/** Phần công khai: câu trả lời đã tick Đăng, và điểm dừng đã tick Đã duyệt có tên người duyệt. */
+function meta_() {
+  var c = CacheService.getScriptCache(), hit = c.get('meta15'); if (hit) return JSON.parse(hit);
+  var ss = ss_(), as = ss.getSheetByName(SH.ASK), rs = ss.getSheetByName(SH.REVIEW), out = { ok: true, qa: [], review: {} };
+  if (!as || !rs || !ss.getSheetByName(SH.PP)) withLock_(function () { as = askSheet_(ss); rs = reviewSheet_(ss); ppSheet_(ss); return { ok: true }; });
+  if (as) { var n = firstEmpty_(as, 3) - 2; if (n > 0) as.getRange(2, 1, n, 6).getValues().forEach(function (v) { if (v[5] === true && v[3]) out.qa.push({ q: String(v[2]).replace(/^'/, ''), a: String(v[3]), by: String(v[4] || '') }); }); }
+  if (rs) { var m = rs.getLastRow() - 1; if (m > 0) rs.getRange(2, 1, m, 6).getDisplayValues().forEach(function (v) { if (v[5] === 'TRUE' && v[2].trim()) out.review[v[0]] = { who: v[2], role: v[3], date: v[4] }; }); }
+  out.qa = out.qa.slice(-60).reverse(); var s = JSON.stringify(out); if (s.length < 90000) c.put('meta15', s, 300);
+  return out;
+}
+function ppSheet_(ss) {
+  var sh = ss.getSheetByName(SH.PP); if (sh) return sh;
+  sh = ss.insertSheet(SH.PP); sh.getRange('A:C').setNumberFormat('@');
+  head15_(sh, ['Ngày', 'Lớp', 'Lúc', 'Câu 1 Tuổi dậy thì', 'Câu 2 Kinh nguyệt, mộng tinh', 'Câu 3 Lời đồng ý', 'Câu 4 Ảnh riêng tư', 'Câu 5 Dấu vết số', 'Tổng đúng'], [100, 70, 70, 110, 110, 110, 110, 110, 80]);
+  sh.getRange('K1:M1').setValues([['Tỷ lệ đúng', 'Trước', 'Sau']]).setFontWeight('bold').setBackground('#10102A').setFontColor('#F9F002');
+  sh.getRange('K2:K7').setValues([['Câu 1'], ['Câu 2'], ['Câu 3'], ['Câu 4'], ['Câu 5'], ['Số lượt làm']]);
+  ['D', 'E', 'F', 'G', 'H'].forEach(function (c, i) { sh.getRange(2 + i, 12).setFormula('=IFERROR(AVERAGEIF(C:C,"Trước",' + c + ':' + c + '),"")'); sh.getRange(2 + i, 13).setFormula('=IFERROR(AVERAGEIF(C:C,"Sau",' + c + ':' + c + '),"")'); });
+  sh.getRange('L7').setFormula('=COUNTIF(C:C,"Trước")'); sh.getRange('M7').setFormula('=COUNTIF(C:C,"Sau")'); sh.getRange('L2:M6').setNumberFormat('0%'); return sh;
+}
+function pp_(req) {
+  var r = req.r; if (!Array.isArray(r) || r.length !== 5) return { ok: false, err: 'bad' };
+  r = r.map(function (x) { return x === 1 ? 1 : 0; }); var c = String(req.c || '').toUpperCase(); if (!/^[0-9A-Z]{0,6}$/.test(c)) c = '';
+  return withLock_(function () {
+    if (!quota_('pp', 1500)) return { ok: false, err: 'full' };
+    var sh = ppSheet_(ss_()), n = firstEmpty_(sh, 1); if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 500);
+    sh.getRange(n, 1, 1, 9).setValues([[today_(), c, req.ph ? 'Sau' : 'Trước'].concat(r, [r.reduce(function (a, b) { return a + b; }, 0)])]);
+    return { ok: true };
+  });
+}
+/** Học sinh tự xóa tài khoản: xóa dòng tài khoản và thay tên trong nhật ký. */
+function delete_(req) {
+  return withLock_(function () {
+    var ss = ss_(), u = auth_(ss, req); if (!u) return { ok: false, err: 'auth' };
+    var nm = String(u.v[U.NAME - 1]); u.sh.deleteRow(u.row);
+    var log = ss.getSheetByName(SH.LOG), lr = log.getLastRow();
+    if (lr >= 2) log.getRange(2, 4, lr - 1, 1).createTextFinder(nm).matchEntireCell(true).matchCase(true).replaceAllWith('(đã xóa)');
+    return { ok: true };
+  });
 }

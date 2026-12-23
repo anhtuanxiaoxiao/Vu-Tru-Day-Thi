@@ -7,7 +7,7 @@ var ST_SHEET_ID = '1kmvJbNWU4vbARn70j4pfyJlWYApmQzqNVJqx2zX0jNg';
 var ST_NAMES = { b1: 'Da', b2: 'Tuần hoàn', b3: 'Tiêu hóa', b4: 'Hô hấp', b5: 'Xương', b6: 'Cơ', b7: 'Thần kinh', b8: 'Nội tiết',
   t1: '01 Chỉ huy', t2: '02 Hệ sinh dục 3D', t2b: '02B Giải phẫu', t3: '03 Một ngày', t4: '04 Sinh sản', t5: '05 Tình cảm', t6: '06 Đúng/Sai',
   t7: '07 Kỹ năng', t8: '08 Internet', t9: '09 Sẵn sàng', t10: '10 Lần đầu', t11: '11 Giới', t12: '12 Ảnh & mạng', t13: '13 Năng lượng',
-  t14: '14 Cảm xúc', t15: '15 An toàn', t16: '16 Mở lời', end: 'Đích' };
+  t14: '14 Cảm xúc', t15: '15 An toàn', t16: '16 Mở lời', t17: '17 Dấu vết số', end: 'Đích' };
 
 function buildStatsDashboard() {
   var ss = SpreadsheetApp.openById(ST_SHEET_ID);
@@ -194,7 +194,7 @@ function buildStatsDashboard() {
   section(r, 2, 11, 'TÀI KHOẢN TÍCH CỰC NHẤT  ·  THEO XP', GOLD);
   headRow(sh.getRange(r + 1, 2, 1, 11));
   sh.getRange(r + 1, 2).setValue('HẠNG · TÊN ĐĂNG NHẬP'); sh.getRange(r + 1, 3).setValue('TRẠM').setHorizontalAlignment('center'); sh.getRange(r + 1, 4).setValue('XP').setHorizontalAlignment('center');
-  sh.getRange(r + 1, 6).setValue('CÂU ĐÚNG').setHorizontalAlignment('center'); sh.getRange(r + 1, 7, 1, 2).merge().setValue('TIẾN ĐỘ 26 TRẠM'); sh.getRange(r + 1, 10, 1, 3).merge().setValue('XP SO VỚI NGƯỜI DẪN ĐẦU');
+  sh.getRange(r + 1, 6).setValue('CÂU ĐÚNG').setHorizontalAlignment('center'); sh.getRange(r + 1, 7, 1, 2).merge().setValue('TIẾN ĐỘ 27 TRẠM'); sh.getRange(r + 1, 10, 1, 3).merge().setValue('XP SO VỚI NGƯỜI DẪN ĐẦU');
   for (var j = 1; j <= 10; j++) {
     var rr3 = r + 1 + j;
     zebra(sh.getRange(rr3, 2, 1, 11), j - 1);
@@ -202,7 +202,7 @@ function buildStatsDashboard() {
     sh.getRange(rr3, 3).setFormula('=IFERROR(INDEX(_dash!U:U,' + (j + 1) + '),"")').setFontFamily(FH).setHorizontalAlignment('center').setFontColor(CY);
     sh.getRange(rr3, 4).setFormula('=IFERROR(INDEX(_dash!V:V,' + (j + 1) + '),"")').setFontFamily(FH).setFontWeight('bold').setHorizontalAlignment('center').setFontColor(GOLD);
     sh.getRange(rr3, 6).setFormula('=IFERROR(INDEX(_dash!W:W,' + (j + 1) + '),"")').setFontFamily(FH).setHorizontalAlignment('center').setFontColor(GR);
-    sh.getRange(rr3, 7, 1, 2).merge().setFormula('=IFERROR(' + bar('INDEX(_dash!U:U,' + (j + 1) + ')', 26, CY) + ',"")');
+    sh.getRange(rr3, 7, 1, 2).merge().setFormula('=IFERROR(' + bar('INDEX(_dash!U:U,' + (j + 1) + ')', 27, CY) + ',"")');
     sh.getRange(rr3, 10, 1, 3).merge().setFormula('=IFERROR(' + bar('INDEX(_dash!V:V,' + (j + 1) + ')', 'MAX(1,_dash!V2:V)', GOLD) + ',"")');
     sh.setRowHeight(rr3, 24);
   }
